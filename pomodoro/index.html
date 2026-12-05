@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Pomodoro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍅%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #faf7f2; --fg: #2b2622; --muted: #8a8079; --track: #e8e1d8;
+    --work: #d9483b; --short: #3f8f6b; --long: #3b6fb6;
+    --accent: var(--work);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1917; --fg: #eee8e1; --muted: #9a918a; --track: #34302c; }
+  }
+  body[data-mode="short"] { --accent: var(--short); }
+  body[data-mode="long"]  { --accent: var(--long); }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  main { width: min(420px, 100%); padding: 24px; text-align: center; }
+
+  .modes { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--track); }
+  .modes button {
+    border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px;
+    padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .modes button[aria-pressed="true"] { background: var(--bg); color: var(--accent); font-weight: 600; }
+
+  .dial { position: relative; width: min(300px, 80vw); aspect-ratio: 1; margin: 28px auto 20px; }
+  .dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .dial circle { fill: none; stroke-width: 6; }
+  .dial .track { stroke: var(--track); }
+  .dial .bar { stroke: var(--accent); stroke-linecap: round; }
+  .readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .time { font-size: clamp(56px, 18vw, 76px); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+  .label { color: var(--muted); font-size: 14px; }
+
+  .controls { display: flex; gap: 12px; justify-content: center; align-items: center; }
+  .controls button {
+    font: inherit; cursor: pointer; border-radius: 999px; border: 1px solid var(--track);
+    background: transparent; color: var(--fg); padding: 8px 16px;
+  }
+  .controls .primary {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    font-size: 18px; font-weight: 600; padding: 12px 36px; min-width: 132px;
+  }
+  .controls button:hover { filter: brightness(1.08); }
+
+  .dots { margin: 22px 0 4px; display: flex; gap: 8px; justify-content: center; }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--track); }
+  .dots span.on { background: var(--work); }
+  .count { color: var(--muted); font-size: 13px; }
+
+  details { margin-top: 28px; text-align: left; color: var(--muted); font-size: 14px; }
+  summary { cursor: pointer; text-align: center; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .settings { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; margin-top: 16px; }
+  .settings input[type="number"] {
+    width: 70px; font: inherit; color: var(--fg); background: transparent;
+    border: 1px solid var(--track); border-radius: 6px; padding: 4px 6px; text-align: right;
+  }
+  .settings .wide { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .settings .link { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; }
+  .keys { margin-top: 14px; font-size: 12px; text-align: center; }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--track); border-radius: 4px; padding: 1px 5px; }
+</style>
+</head>
+<body data-mode="work">
+<main>
+  <div class="modes" role="group" aria-label="Session type">
+    <button type="button" data-mode="work">Focus</button>
+    <button type="button" data-mode="short">Short break</button>
+    <button type="button" data-mode="long">Long break</button>
+  </div>
+
+  <div class="dial">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="46"/>
+      <circle class="bar" cx="50" cy="50" r="46" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="0"/>
+    </svg>
+    <div class="readout">
+      <div class="time" id="time" role="timer" aria-live="off">25:00</div>
+      <div class="label" id="label">Focus</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button type="button" id="reset" title="Reset (R)">Reset</button>
+    <button type="button" id="toggle" class="primary">Start</button>
+    <button type="button" id="skip" title="Skip to next (S)">Skip</button>
+  </div>
+
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="count" id="count"></div>
+
+  <details>
+    <summary>Settings</summary>
+    <div class="settings">
+      <label for="d-work">Focus (minutes)</label><input id="d-work" type="number" min="1" max="180" step="1">
+      <label for="d-short">Short break (minutes)</label><input id="d-short" type="number" min="1" max="60" step="1">
+      <label for="d-long">Long break (minutes)</label><input id="d-long" type="number" min="1" max="120" step="1">
+      <label for="d-every">Long break after this many focus sessions</label><input id="d-every" type="number" min="2" max="12" step="1">
+      <label for="auto">Start the next session automatically</label><input id="auto" type="checkbox">
+      <label for="sound">Chime when a session ends</label><input id="sound" type="checkbox">
+      <label for="notify">Desktop notification when a session ends</label><input id="notify" type="checkbox">
+      <div class="wide"><span>Completed today resets at midnight.</span><button type="button" class="link" id="clear">Clear count</button></div>
+    </div>
+    <div class="keys"><kbd>Space</kbd> start/pause · <kbd>R</kbd> reset · <kbd>S</kbd> skip</div>
+  </details>
+</main>
+
+<script>
+(() => {
+  const KEY = "pomodoro.v1";
+  const LABELS = { work: "Focus", short: "Short break", long: "Long break" };
+  const DEFAULTS = {
+    durations: { work: 25, short: 5, long: 15 }, every: 4,
+    auto: false, sound: true, notify: false,
+    mode: "work", cycle: 0,          // cycle = focus sessions done since the last long break
+    endAt: null, remaining: null,    // running: endAt is a ms timestamp; paused: remaining is ms
+    day: null, done: 0,
+  };
+
+  // --- state -------------------------------------------------------------
+  let s;
+  try { s = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)) || {}); }
+  catch { s = Object.assign({}, DEFAULTS); }
+  s.durations = Object.assign({}, DEFAULTS.durations, s.durations);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+  const today = () => new Date().toDateString();
+  if (s.day !== today()) { s.day = today(); s.done = 0; }
+
+  const full = (m = s.mode) => s.durations[m] * 60000;
+  const running = () => s.endAt !== null;
+  const left = () => running() ? Math.max(0, s.endAt - Date.now()) : (s.remaining ?? full());
+
+  // --- elements ----------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
+  const timeEl = $("time"), labelEl = $("label"), toggleEl = $("toggle");
+  const bar = document.querySelector(".bar");
+  const modeBtns = [...document.querySelectorAll(".modes button")];
+
+  // --- sound -------------------------------------------------------------
+  let ctx;
+  function chime() {
+    if (!s.sound) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = ctx.currentTime;
+      [0, 0.35, 0.7].forEach((dt, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = [880, 660, 880][i];
+        g.gain.setValueAtTime(0.0001, t0 + dt);
+        g.gain.exponentialRampToValueAtTime(0.3, t0 + dt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.6);
+        o.connect(g).connect(ctx.destination);
+        o.start(t0 + dt); o.stop(t0 + dt + 0.65);
+      });
+    } catch {}
+  }
+  // Browsers only let audio start after a user gesture; unlock it on the first click.
+  document.addEventListener("pointerdown", () => {
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch {}
+  }, { once: true });
+
+  function notify(text) {
+    if (!s.notify || !("Notification" in window) || Notification.permission !== "granted") return;
+    try { new Notification("Pomodoro", { body: text, tag: "pomodoro" }); } catch {}
+  }
+
+  // --- transitions -------------------------------------------------------
+  function setMode(m, { keepRunning = false } = {}) {
+    s.mode = m; s.remaining = null;
+    s.endAt = keepRunning ? Date.now() + full() : null;
+    save(); render();
+  }
+  function start() { s.endAt = Date.now() + left(); s.remaining = null; save(); render(); }
+  function pause() { s.remaining = left(); s.endAt = null; save(); render(); }
+  function reset() { s.endAt = null; s.remaining = null; save(); render(); }
+
+  function next(finished) {
+    let m;
+    if (s.mode === "work") {
+      if (finished) { s.cycle += 1; s.done += 1; }
+      m = s.cycle >= s.every ? "long" : "short";
+    } else {
+      if (s.mode === "long") s.cycle = 0;
+      m = "work";
+    }
+    setMode(m, { keepRunning: finished && s.auto });
+  }
+  function finish() {
+    const msg = s.mode === "work" ? "Focus session done. Take a break." : "Break over. Back to it.";
+    chime(); notify(msg);
+    next(true);
+  }
+
+  // --- render ------------------------------------------------------------
+  const fmt = (ms) => {
+    const t = Math.ceil(ms / 1000), m = Math.floor(t / 60), sec = t % 60;
+    return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  };
+  function render() {
+    const ms = left();
+    document.body.dataset.mode = s.mode;
+    timeEl.textContent = fmt(ms);
+    labelEl.textContent = LABELS[s.mode];
+    bar.setAttribute("stroke-dashoffset", String(1000 * (1 - ms / full())));
+    toggleEl.textContent = running() ? "Pause" : (ms < full() ? "Resume" : "Start");
+    modeBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === s.mode)));
+    document.title = running() || ms < full() ? `${fmt(ms)} · ${LABELS[s.mode]}` : "Pomodoro";
+
+    const dots = $("dots"); dots.innerHTML = "";
+    for (let i = 0; i < s.every; i++) {
+      const d = document.createElement("span");
+      if (i < s.cycle) d.className = "on";
+      dots.appendChild(d);
+    }
+    $("count").textContent = `${s.done} focus session${s.done === 1 ? "" : "s"} completed today`;
+  }
+
+  function tick() {
+    if (s.day !== today()) { s.day = today(); s.done = 0; save(); }
+    if (running() && left() <= 0) finish();
+    else render();
+  }
+  setInterval(tick, 250);
+  document.addEventListener("visibilitychange", tick);
+
+  // --- wiring ------------------------------------------------------------
+  toggleEl.onclick = () => running() ? pause() : start();
+  $("reset").onclick = reset;
+  $("skip").onclick = () => next(false);
+  modeBtns.forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  $("clear").onclick = () => { s.done = 0; s.cycle = 0; save(); render(); };
+
+  for (const k of ["work", "short", "long"]) {
+    const el = $("d-" + k); el.value = s.durations[k];
+    el.onchange = () => {
+      const v = Math.round(+el.value);
+      if (!(v >= +el.min && v <= +el.max)) { el.value = s.durations[k]; return; }
+      s.durations[k] = v;
+      if (k === s.mode && !running()) s.remaining = null;   // idle or paused timer adopts the new length
+      save(); render();
+    };
+  }
+  const every = $("d-every"); every.value = s.every;
+  every.onchange = () => {
+    const v = Math.round(+every.value);
+    if (!(v >= 2 && v <= 12)) { every.value = s.every; return; }
+    s.every = v; s.cycle = Math.min(s.cycle, v); save(); render();
+  };
+  for (const k of ["auto", "sound"]) {
+    const el = $(k); el.checked = s[k];
+    el.onchange = () => { s[k] = el.checked; save(); };
+  }
+  const nEl = $("notify");
+  nEl.checked = s.notify && "Notification" in window && Notification.permission === "granted";
+  if (!("Notification" in window)) nEl.disabled = true;
+  nEl.onchange = async () => {
+    if (nEl.checked && Notification.permission !== "granted") {
+      const p = await Notification.requestPermission();
+      nEl.checked = p === "granted";
+    }
+    s.notify = nEl.checked; save();
+  };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input")) return;
+    // Space on a focused button or summary already activates it; don't toggle twice.
+    if (e.key === " " && e.target.closest("button, summary")) return;
+    if (e.key === " ") { e.preventDefault(); toggleEl.click(); }
+    else if (e.key === "r" || e.key === "R") reset();
+    else if (e.key === "s" || e.key === "S") next(false);
+  });
+
+  // A timer that ran out while the page was closed finishes once, quietly.
+  if (running() && left() <= 0) next(true);
+  render();
+})();
+</script>
+</body>
+</html>

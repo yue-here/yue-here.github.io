@@ -349,28 +349,5 @@
 &lt;p&gt;In academic chemistry, authors submit a promotional table-of-contents (ToC) image when publishing research papers in most journals. These fascinate me as they are one of the few places where unfettered self expression is tolerated, if not condoned. (See e.g. &lt;a href=&#34;https://tocrofl.tumblr.com/&#34;&gt;TOC ROFL&lt;/a&gt;, of which I am a multiple &lt;a href=&#34;https://pubs.acs.org/cms/10.1021/acs.chemmater.5b03085/asset/images/medium/cm-2015-030857_0005.gif&#34;&gt;inductee&lt;/a&gt;)&lt;/p&gt;
 &lt;p&gt;In general, though, ToC images follow a fairly consistent visual language, with distinct conventions followed in different subfields. This presents an vaguely plausible excuse to train some machine learning models to generate ToCs and their accompanying paraphenalia. In this project, I use ToC images, titles and abstracts from one of the most longest running and well-known chemistry journals, the Journal of the American Chemical Society (&lt;a href=&#34;https://pubs.acs.org/journal/jacsat&#34;&gt;JACS&lt;/a&gt;) as a dataset to train:&lt;/p&gt;</description>
     </item>
-    <item>
-      <title>Personal</title>
-      <link>https://yue-here.com/personal/</link>
-      <pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate>
-      <guid>https://yue-here.com/personal/</guid>
-      <description>&lt;p&gt;I enjoy taking care of plants and making time-lapse videos of their growth - lots of examples on my &lt;a href=&#34;https://www.youtube.com/channel/UCBj738gncFRi0eGe1JXtZ_A&#34;&gt;youtube channel&lt;/a&gt;.&lt;/p&gt;
-&lt;center&gt;
-&lt;div style=&#34;position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;&#34;&gt;
-			&lt;iframe allow=&#34;accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen&#34; loading=&#34;eager&#34; referrerpolicy=&#34;strict-origin-when-cross-origin&#34; src=&#34;https://www.youtube.com/embed/JPsybNMOj24?autoplay=0&amp;amp;controls=1&amp;amp;end=0&amp;amp;loop=0&amp;amp;mute=0&amp;amp;start=0&#34; style=&#34;position: absolute; top: 0; left: 0; width: 100%; height: 100%; border:0;&#34; title=&#34;YouTube video&#34;&gt;&lt;/iframe&gt;
-		&lt;/div&gt;
-
-&lt;/center&gt;
-&lt;br&gt;
-&lt;p&gt;I sometimes &lt;a href=&#34;https://www.thingiverse.com/etsugo/designs&#34;&gt;design&lt;/a&gt; and 3D print things.&lt;/p&gt;
-&lt;center&gt;
-&lt;p&gt;&lt;img alt=&#34;lampshade&#34; loading=&#34;lazy&#34; src=&#34;https://yue-here.com/lampshade.jpg&#34;&gt;&lt;/p&gt;
-&lt;/center&gt;
-&lt;br&gt;
-&lt;p&gt;I used to be an avid archer and martial artist.&lt;/p&gt;
-&lt;center&gt;
-&lt;p&gt;&lt;img alt=&#34;archery&#34; loading=&#34;lazy&#34; src=&#34;https://yue-here.com/archery.jpg&#34;&gt;&lt;/p&gt;
-&lt;/center&gt;</description>
-    </item>
   </channel>
 </rss>
